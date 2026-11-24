@@ -1,0 +1,473 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink: #0a0a0a;
+  --pink: #ff2d95;
+  --yellow: #ffe600;
+  --green: #39ff14;
+  --cyan: #00e5ff;
+  --orange: #ff6a00;
+  --purple: #a020f0;
+  --cream: #fdf9ec;
+}
+
+html, body { height: 100%; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+
+/* ===== КАРТА ===== */
+#map {
+  position: absolute;
+  inset: 0;
+  background: #0a0a0a;
+}
+
+/* Притемняем тайлы, чтобы маркеры и UI «выстреливали» цветом */
+.leaflet-tile-pane {
+  filter: grayscale(0.85) contrast(1.15) brightness(0.72);
+}
+
+/* При сильном зуме тайлы растягиваются — сохраняем чёткость */
+.leaflet-tile {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* ===== КАСТОМНЫЙ МАРКЕР (стикер) ===== */
+.graffiti-marker {
+  background: transparent;
+  border: none;
+}
+
+.marker-inner {
+  width: 100%;
+  height: 100%;
+  background: var(--c, var(--pink));
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 3px 3px 0 var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Bungee', sans-serif;
+  font-size: 14px;
+  color: var(--ink);
+  cursor: pointer;
+  transform: rotate(-6deg);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.marker-inner:hover {
+  transform: rotate(8deg) scale(1.2);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+/* ФИЧА №2: подсветка активного маркера */
+.marker-inner.active {
+  transform: rotate(10deg) scale(1.35);
+  box-shadow: 5px 5px 0 var(--ink), 0 0 0 6px rgba(255, 230, 0, 0.5);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 5px 5px 0 var(--ink), 0 0 0 6px rgba(255, 230, 0, 0.5); }
+  50%      { box-shadow: 5px 5px 0 var(--ink), 0 0 0 14px rgba(255, 230, 0, 0); }
+}
+
+/* Тултип над маркером */
+.graffiti-tooltip {
+  background: var(--ink) !important;
+  color: var(--yellow) !important;
+  border: 2px solid var(--yellow) !important;
+  border-radius: 0 !important;
+  font-family: 'Bungee', sans-serif !important;
+  font-size: 12px !important;
+  padding: 4px 8px !important;
+  box-shadow: 3px 3px 0 rgba(0,0,0,0.6) !important;
+  text-transform: uppercase;
+}
+.graffiti-tooltip::before { display: none !important; }
+
+/* ФИЧА №3: кнопка «Домой» на карте */
+.home-btn {
+  background: var(--yellow);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  width: 40px;
+  height: 40px;
+  font-family: 'Bungee', sans-serif;
+  font-size: 20px;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 var(--ink);
+  margin-top: 8px;
+  transition: transform 0.15s ease;
+}
+
+.home-btn:hover {
+  transform: rotate(-8deg) scale(1.08);
+}
+
+/* ===== НАКЛЕЙКА В УГЛУ ===== */
+.corner-badge {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  z-index: 1000;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: 'Bungee', sans-serif;
+  padding: 10px 14px;
+  border: 3px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+  transform: rotate(-6deg);
+  line-height: 1;
+  font-size: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.corner-badge span:first-child { color: var(--ink); }
+.corner-badge span:last-child {
+  color: var(--pink);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+/* ===== КНОПКА ВНИЗУ ===== */
+.bottom-btn {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-2deg);
+  z-index: 1000;
+  background: var(--pink);
+  color: var(--yellow);
+  font-family: 'Bungee', sans-serif;
+  font-size: 16px;
+  letter-spacing: 1px;
+  border: 3px solid var(--ink);
+  padding: 14px 26px;
+  cursor: pointer;
+  box-shadow: 6px 6px 0 var(--ink);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+.bottom-btn:hover {
+  transform: translateX(-50%) rotate(2deg) translate(-2px, -2px);
+  box-shadow: 8px 8px 0 var(--ink);
+}
+
+.bottom-btn:active {
+  transform: translateX(-50%) rotate(0deg) translate(2px, 2px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* ===== КНОПКА-ЗАКРЫТИЕ (стикер) ===== */
+.close-btn {
+  font-family: 'Bungee', sans-serif;
+  background: var(--yellow);
+  color: var(--ink);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  font-size: 20px;
+  cursor: pointer;
+  line-height: 1;
+  user-select: none;
+  transition: transform 0.15s ease;
+}
+
+.close-btn:hover { transform: rotate(-10deg) scale(1.1); }
+
+/* ===== МОДАЛЬНОЕ ОКНО ===== */
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 10, 10, 0.88);
+  z-index: 2000;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal.open { display: flex; }
+
+.modal-content {
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  box-shadow: 10px 10px 0 var(--pink), 14px 14px 0 var(--ink);
+  max-width: 520px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+  padding: 28px 24px 24px;
+  animation: pop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* ФИЧА №6: сглаживаем свайп */
+  touch-action: pan-y;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+@keyframes pop {
+  from { transform: scale(0.9) rotate(-2deg); opacity: 0; }
+  to   { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* Кнопка закрытия модалки — прилеплена к углу */
+.modal-content .close-btn {
+  position: absolute;
+  top: -16px;
+  right: -16px;
+  background: var(--pink);
+  color: var(--yellow);
+  width: 44px;
+  height: 44px;
+  font-size: 24px;
+  z-index: 1;
+}
+
+/* Фото как полароид с «скотчем» */
+.photo-wrap {
+  position: relative;
+  transform: rotate(-2deg);
+  margin-bottom: 20px;
+  filter: drop-shadow(6px 6px 0 var(--ink));
+}
+
+.photo-wrap img {
+  width: 100%;
+  max-height: 50vh;
+  object-fit: cover;
+  display: block;
+  border: 4px solid var(--ink);
+}
+
+.photo-wrap::before,
+.photo-wrap::after {
+  content: '';
+  position: absolute;
+  width: 90px;
+  height: 28px;
+  background: rgba(255, 230, 0, 0.85);
+  border: 2px solid rgba(0,0,0,0.15);
+}
+
+.photo-wrap::before {
+  top: -14px;
+  left: -10px;
+  transform: rotate(-8deg);
+}
+
+.photo-wrap::after {
+  bottom: -14px;
+  right: -10px;
+  transform: rotate(6deg);
+  background: rgba(255, 45, 149, 0.7);
+}
+
+.modal-content h2 {
+  font-family: 'Permanent Marker', cursive;
+  font-size: 28px;
+  color: var(--ink);
+  background: linear-gradient(180deg, transparent 60%, var(--yellow) 60%);
+  display: inline;
+  padding: 0 6px;
+  line-height: 1.3;
+  margin-bottom: 14px;
+}
+
+.modal-content p {
+  font-family: system-ui, -apple-system, sans-serif;
+  line-height: 1.6;
+  color: #2a2a2a;
+  margin-top: 16px;
+  font-size: 15px;
+}
+
+/* ФИЧА №4: кнопка «Поделиться» */
+.share-btn {
+  margin-top: 18px;
+  background: var(--ink);
+  color: var(--yellow);
+  border: 3px solid var(--ink);
+  padding: 10px 20px;
+  font-family: 'Bungee', sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 var(--pink);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.share-btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--pink);
+}
+
+.share-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0 var(--pink);
+}
+
+/* ===== МЕНЮ-СПИСОК ===== */
+.menu {
+  position: fixed;
+  inset: 0;
+  background: var(--ink);
+  z-index: 2000;
+  transform: translateY(100%);
+  transition: transform 0.35s cubic-bezier(0.34, 1.2, 0.64, 1);
+  display: flex;
+  flex-direction: column;
+}
+
+.menu.open { transform: translateY(0); }
+
+.menu-header {
+  padding: 20px 24px;
+  border-bottom: 4px solid var(--yellow);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  background: var(--ink);
+}
+
+.menu-header h2 {
+  font-family: 'Bungee', sans-serif;
+  font-size: 22px;
+  color: var(--yellow);
+  text-shadow: 3px 3px 0 var(--pink);
+  letter-spacing: 1px;
+}
+
+.menu-header .close-btn {
+  background: var(--pink);
+  color: var(--yellow);
+}
+
+#graffiti-list {
+  list-style: none;
+  overflow-y: auto;
+  flex: 1;
+  padding: 16px;
+  counter-reset: item;
+}
+
+/* Цветные карточки в списке — фон в цвет маркера */
+#graffiti-list li {
+  counter-increment: item;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border: 3px solid var(--ink);
+  background: var(--pink);
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 5px 5px 0 var(--ink);
+  position: relative;
+}
+
+#graffiti-list li:nth-child(6n+1) { background: var(--pink); }
+#graffiti-list li:nth-child(6n+2) { background: var(--yellow); }
+#graffiti-list li:nth-child(6n+3) { background: var(--green); }
+#graffiti-list li:nth-child(6n+4) { background: var(--cyan); }
+#graffiti-list li:nth-child(6n+5) { background: var(--orange); }
+#graffiti-list li:nth-child(6n+6) { background: var(--purple); }
+
+#graffiti-list li:nth-child(6n+6) .title { color: var(--yellow); }
+#graffiti-list li:nth-child(6n+6) .addr  { color: rgba(255, 230, 0, 0.75); }
+
+#graffiti-list li:hover {
+  transform: translate(-4px, -4px) rotate(-1.5deg);
+  box-shadow: 9px 9px 0 var(--ink);
+}
+
+#graffiti-list li::before {
+  content: counter(item, decimal-leading-zero);
+  font-family: 'Bungee', sans-serif;
+  font-size: 20px;
+  color: var(--yellow);
+  background: var(--ink);
+  border: 3px solid var(--ink);
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transform: rotate(-8deg);
+}
+
+#graffiti-list li img {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 3px solid var(--ink);
+}
+
+#graffiti-list li .info { flex: 1; min-width: 0; }
+
+#graffiti-list li .title {
+  font-family: 'Bungee', sans-serif;
+  font-size: 15px;
+  color: var(--ink);
+  margin-bottom: 4px;
+  line-height: 1.2;
+}
+
+#graffiti-list li .addr {
+  font-size: 12px;
+  color: var(--ink);
+  font-family: 'Permanent Marker', cursive;
+  opacity: 0.75;
+}
+
+/* Скроллбар в меню */
+#graffiti-list::-webkit-scrollbar { width: 12px; }
+#graffiti-list::-webkit-scrollbar-track { background: var(--ink); }
+#graffiti-list::-webkit-scrollbar-thumb {
+  background: var(--pink);
+  border: 3px solid var(--ink);
+}
+
+/* ===== ЗАГРУЗОЧНЫЙ ЭКРАН ===== */
+#loader {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+
+#loader.hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.loader-text {
+  font-family: 'Bungee', sans-serif;
+  font-size: 32px;
+  color: var(--yellow);
+  text-align: center;
+  text-shadow: 3px 3px 0 var(--pink);
+  animation: loaderPulse 1.2s ease-in-out infinite;
+  line-height: 1.1;
+}
+
+@keyframes loaderPulse {
+  0%, 100% { transform: scale(1) rotate(-2deg); }
+  50%      { transform: scale(1.05) rotate(2deg); }
+}
